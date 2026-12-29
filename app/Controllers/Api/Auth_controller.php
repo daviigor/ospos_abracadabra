@@ -60,6 +60,15 @@ class Auth_controller extends Api_base_controller
         }
 
         $ttl = (int) env('JWT_TTL', 43200);
+
+        // TTL por usuario: PDV_API_TTL_BY_USER = login1=2592000,login2=86400
+        foreach (explode(',', (string) env('PDV_API_TTL_BY_USER', '')) as $par) {
+            [$u, $t] = array_pad(array_map('trim', explode('=', $par, 2)), 2, '');
+            if ($u !== '' && $u === $row->username && ctype_digit($t)) {
+                $ttl = (int) $t;
+            }
+        }
+
         $token = $this->jwt->encode([
             'person_id' => (int) $row->person_id,
             'username' => $row->username,
