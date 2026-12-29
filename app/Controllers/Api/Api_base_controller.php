@@ -58,6 +58,15 @@ abstract class Api_base_controller extends BaseController
 
         $this->claims = $claims;
 
+        // usuario somente leitura (PDV_API_READONLY_USERS = login1,login2):
+        // contrato somente-consulta — qualquer metodo fora GET/HEAD leva 403.
+        $readonly = array_filter(array_map('trim', explode(',', (string) env('PDV_API_READONLY_USERS', ''))));
+        if ($readonly !== [] && in_array($claims['username'] ?? '', $readonly, true)
+            && !in_array(strtoupper($this->request->getMethod()), ['GET', 'HEAD'], true)) {
+            return $this->response->setStatusCode(403)
+                ->setJSON(['success' => false, 'message' => 'usuario somente leitura']);
+        }
+
         return null;
     }
 

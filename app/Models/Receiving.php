@@ -181,6 +181,17 @@ class Receiving extends Model
             ];
 
             $inventory->insert($inv_data, false);
+            // Cada recebimento precisa deixar o rastro 'RECV <id>' em inventory:
+            // a tela de itens faz INNER JOIN com inventory (Item::search), entao
+            // item sem essa linha nao aparece no cadastro. O insert antigo podia
+            // falhar sem abortar nada (DBDebug=false em producao), deixando o item
+            // orfao e invisivel. Agora, sem rastro, a transacao inteira cai.
+            if (!$this->db->affectedRows()) {
+                log_message('error', 'RECV ' . $receiving_id . ': inventory nao gravado para o item ' . $item_data['item_id']);
+                $this->db->transRollback();
+
+                return -1;
+            }
             $attribute->copy_attribute_links($item_data['item_id'], 'receiving_id', $receiving_id);
         }
 
